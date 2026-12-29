@@ -246,18 +246,28 @@ impl<'a> Fdt<'a, (UnalignedParser<'a>, Panic)> {
     }
 
     /// # Safety
-    /// This function performs a read to verify the magic value. If the pointer
-    /// is invalid this can result in undefined behavior.
+    ///
+    /// If `ptr` is null, this function returns `Err(FdtError::BadPtr)`.
+    /// Otherwise, the caller must ensure that:
+    /// - `ptr` is valid for reads of at least `core::mem::size_of::<FdtHeader>()`
+    ///   bytes within a single allocated object.
+    /// - If the header contains a valid FDT magic (`0xd00dfeed`), `ptr` is also
+    ///   valid for reads of `total_size` bytes (as encoded in the header) within
+    ///   a single allocated object, with `total_size <= isize::MAX` and without
+    ///   wrapping around the address space.
+    /// - The memory referenced by `ptr` is not mutated for the duration of the
+    ///   returned `Fdt`'s lifetime `'a`.
     pub unsafe fn from_ptr_unaligned(ptr: *const u8) -> Result<Self, FdtError> {
         if ptr.is_null() {
             return Err(FdtError::BadPtr);
         }
 
         let tmp_header = core::slice::from_raw_parts(ptr, core::mem::size_of::<FdtHeader>());
-        let real_size = usize::try_from(
-            UnalignedParser::new(tmp_header, StringsBlock(&[]), StructsBlock(&[])).parse_header()?.total_size,
-        )
-        .map_err(|_| ParseError::NumericConversionError)?;
+        let header = UnalignedParser::new(tmp_header, StringsBlock(&[]), StructsBlock(&[])).parse_header()?;
+        if !header.valid_magic() {
+            return Err(FdtError::BadMagic);
+        }
+        let real_size = usize::try_from(header.total_size).map_err(|_| ParseError::NumericConversionError)?;
 
         Self::new_unaligned(core::slice::from_raw_parts(ptr, real_size))
     }
@@ -299,20 +309,32 @@ impl<'a> Fdt<'a, (AlignedParser<'a>, Panic)> {
     }
 
     /// # Safety
-    /// This function performs a read to verify the magic value. If the pointer
-    /// is invalid this can result in undefined behavior.
+    ///
+    /// If `ptr` is null, this function returns `Err(FdtError::BadPtr)`.
+    /// Otherwise, the caller must ensure that:
+    /// - `ptr` is properly aligned for `u32` (4-byte aligned) and valid for reads
+    ///   of at least `core::mem::size_of::<FdtHeader>()` bytes within a single
+    ///   allocated object.
+    /// - If the header contains a valid FDT magic (`0xd00dfeed`), `ptr` is also
+    ///   valid for reads of `total_size` bytes (as encoded in the header) within
+    ///   a single allocated object, with `total_size <= isize::MAX` and without
+    ///   wrapping around the address space.
+    /// - The memory referenced by `ptr` is not mutated for the duration of the
+    ///   returned `Fdt`'s lifetime `'a`.
     pub unsafe fn from_ptr(ptr: *const u32) -> Result<Self, FdtError> {
         if ptr.is_null() {
             return Err(FdtError::BadPtr);
         }
 
-        let tmp_header = core::slice::from_raw_parts(ptr, core::mem::size_of::<FdtHeader>());
-        let real_size = usize::try_from(
-            AlignedParser::new(tmp_header, StringsBlock(&[]), StructsBlock(&[])).parse_header()?.total_size,
-        )
-        .map_err(|_| ParseError::NumericConversionError)?;
+        let header_words = core::mem::size_of::<FdtHeader>() / core::mem::size_of::<u32>();
+        let tmp_header = core::slice::from_raw_parts(ptr, header_words);
+        let header = AlignedParser::new(tmp_header, StringsBlock(&[]), StructsBlock(&[])).parse_header()?;
+        if !header.valid_magic() {
+            return Err(FdtError::BadMagic);
+        }
+        let real_size = usize::try_from(header.total_size).map_err(|_| ParseError::NumericConversionError)?;
 
-        Self::new(core::slice::from_raw_parts(ptr, real_size))
+        Self::new(core::slice::from_raw_parts(ptr, real_size / core::mem::size_of::<u32>()))
     }
 }
 
@@ -324,8 +346,8 @@ impl<'a> Fdt<'a, (UnalignedParser<'a>, NoPanic)> {
     }
 
     /// # Safety
-    /// This function performs a read to verify the magic value. If the pointer
-    /// is invalid this can result in undefined behavior.
+    ///
+    /// See [`Fdt::from_ptr_unaligned`] for the full safety requirements.
     pub unsafe fn from_ptr_unaligned_fallible(ptr: *const u8) -> Result<Self, FdtError> {
         let Fdt { header, strings, structs } = Fdt::from_ptr_unaligned(ptr)?;
         Ok(Self { header, strings, structs })
@@ -340,8 +362,8 @@ impl<'a> Fdt<'a, (AlignedParser<'a>, NoPanic)> {
     }
 
     /// # Safety
-    /// This function performs a read to verify the magic value. If the pointer
-    /// is invalid this can result in undefined behavior.
+    ///
+    /// See [`Fdt::from_ptr`] for the full safety requirements.
     pub unsafe fn from_ptr_fallible(ptr: *const u32) -> Result<Self, FdtError> {
         let Fdt { header, strings, structs } = Fdt::from_ptr(ptr)?;
         Ok(Self { header, strings, structs })
