@@ -1,0 +1,10 @@
+/dts-v1/;
+
+/ {
+	model = "example,box";
+	compatible = "example,board";
+	#address-cells = <1>;
+	#size-cells = <1>;
+	chassis-type = "embedded";
+	serial-number = "ABC123";
+};

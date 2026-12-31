@@ -107,7 +107,7 @@ impl<'a, P: ParserWithMode<'a>> Root<'a, P> {
     #[track_caller]
     pub fn chassis_type(&self) -> P::Output<Option<&'a str>> {
         P::to_output(crate::tryblock!({
-            match self.node.fallible().properties()?.find("serial-number")? {
+            match self.node.fallible().properties()?.find("chassis-type")? {
                 Some(prop) => Ok(Some(prop.as_value()?)),
                 None => Ok(None),
             }
