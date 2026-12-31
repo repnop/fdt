@@ -302,7 +302,7 @@ impl<'a, P: ParserWithMode<'a>> ReservedMemoryChild<'a, P> {
     /// use that region to store volatile or cached data that can be otherwise
     /// regenerated or migrated elsewhere.
     pub fn reusable(&self) -> P::Output<bool> {
-        P::to_output(self.node.properties().and_then(|p| p.find("no-map").map(|p| p.is_some())))
+        P::to_output(self.node.properties().and_then(|p| p.find("reusable").map(|p| p.is_some())))
     }
 
     /// [Devicetree 3.5.2. `/reserved-memory` child
@@ -312,7 +312,7 @@ impl<'a, P: ParserWithMode<'a>> ReservedMemoryChild<'a, P> {
     /// region for the default pool of the contiguous memory allocator.
     #[cfg(feature = "linux-dt-bindings")]
     pub fn cma_default(&self) -> P::Output<bool> {
-        P::to_output(self.node.properties().and_then(|p| p.find("no-map").map(|p| p.is_some())))
+        P::to_output(self.node.properties().and_then(|p| p.find("linux,cma-default").map(|p| p.is_some())))
     }
 
     /// [Devicetree 3.5.2. `/reserved-memory` child
@@ -322,7 +322,7 @@ impl<'a, P: ParserWithMode<'a>> ReservedMemoryChild<'a, P> {
     /// region for the default pool of the consistent DMA allocator.
     #[cfg(feature = "linux-dt-bindings")]
     pub fn dma_default(&self) -> P::Output<bool> {
-        P::to_output(self.node.properties().and_then(|p| p.find("no-map").map(|p| p.is_some())))
+        P::to_output(self.node.properties().and_then(|p| p.find("linux,dma-default").map(|p| p.is_some())))
     }
 }
 
