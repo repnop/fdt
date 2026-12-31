@@ -629,7 +629,7 @@ pub struct CpuIdsIter<'a, C: CellCollector> {
 
 impl<'a, C: CellCollector> core::fmt::Debug for CpuIdsIter<'a, C> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.debug_struct("CpuIds")
+        f.debug_struct("CpuIdsIter")
             .field("reg", &self.reg)
             .field("address_cells", &self.address_cells)
             .finish_non_exhaustive()
