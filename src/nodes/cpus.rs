@@ -939,7 +939,7 @@ impl<'a, P: ParserWithMode<'a>> CpuThread<'a, P> {
     /// `thread0`.
     pub fn id(&self) -> P::Output<usize> {
         P::to_output(crate::tryblock!({
-            match self.node.name()?.name.trim_start_matches("socket").parse() {
+            match self.node.name()?.name.trim_start_matches("thread").parse() {
                 Ok(id) => Ok(id),
                 Err(_) => Err(FdtError::InvalidNodeName),
             }
