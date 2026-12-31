@@ -77,7 +77,7 @@ impl PciAddressHighBits {
 
     #[inline(always)]
     pub fn device(self) -> u8 {
-        ((self.0 >> 12) & 0b11111) as u8
+        ((self.0 >> 11) & 0b11111) as u8
     }
 
     #[inline(always)]
