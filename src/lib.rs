@@ -227,14 +227,13 @@ impl<'a> Fdt<'a, (UnalignedParser<'a>, Panic)> {
         let mut parser = UnalignedParser::new(data, StringsBlock(&[]), StructsBlock(&[]));
         let header = parser.parse_header()?;
 
-        let strings_end = (header.strings_offset + header.strings_size) as usize;
-        let structs_end = (header.structs_offset + header.structs_size) as usize;
-        if data.len() < strings_end || data.len() < structs_end {
-            return Err(FdtError::SliceTooSmall);
-        }
+        let strings_start = header.strings_offset as usize;
+        let strings_end = strings_start.checked_add(header.strings_size as usize).ok_or(FdtError::SliceTooSmall)?;
+        let structs_start = header.structs_offset as usize;
+        let structs_end = structs_start.checked_add(header.structs_size as usize).ok_or(FdtError::SliceTooSmall)?;
 
-        let strings = StringsBlock(&data[header.strings_offset as usize..][..header.strings_size as usize]);
-        let structs = StructsBlock(&data[header.structs_offset as usize..][..header.structs_size as usize]);
+        let strings = StringsBlock(data.get(strings_start..strings_end).ok_or(FdtError::SliceTooSmall)?);
+        let structs = StructsBlock(data.get(structs_start..structs_end).ok_or(FdtError::SliceTooSmall)?);
 
         if !header.valid_magic() {
             return Err(FdtError::BadMagic);
@@ -269,25 +268,14 @@ impl<'a> Fdt<'a, (AlignedParser<'a>, Panic)> {
         let mut parser = AlignedParser::new(data, StringsBlock(&[]), StructsBlock(&[]));
         let header = parser.parse_header()?;
 
-        let strings_end = (header.strings_offset + header.strings_size) as usize / 4;
-        let structs_end = (header.structs_offset + header.structs_size) as usize / 4;
-        if data.len() < strings_end || data.len() < structs_end {
-            return Err(FdtError::SliceTooSmall);
-        }
-
         let strings_start = header.strings_offset as usize;
-        let strings_end = strings_start + header.strings_size as usize;
-        let strings = StringsBlock(
-            util::cast_slice(data)
-                .get(strings_start..strings_end)
-                .ok_or(FdtError::ParseError(ParseError::UnexpectedEndOfData))?,
-        );
-
+        let strings_end = strings_start.checked_add(header.strings_size as usize).ok_or(FdtError::SliceTooSmall)?;
         let structs_start = header.structs_offset as usize / 4;
-        let structs_end = structs_start + (header.structs_size as usize / 4);
-        let structs = StructsBlock(
-            data.get(structs_start..structs_end).ok_or(FdtError::ParseError(ParseError::UnexpectedEndOfData))?,
-        );
+        let structs_end = structs_start.checked_add(header.structs_size as usize / 4).ok_or(FdtError::SliceTooSmall)?;
+
+        let strings =
+            StringsBlock(util::cast_slice(data).get(strings_start..strings_end).ok_or(FdtError::SliceTooSmall)?);
+        let structs = StructsBlock(data.get(structs_start..structs_end).ok_or(FdtError::SliceTooSmall)?);
 
         if !header.valid_magic() {
             return Err(FdtError::BadMagic);

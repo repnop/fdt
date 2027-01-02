@@ -504,3 +504,28 @@ fn node_pretty_print() {
 
     assert_eq!(std::string::ToString::to_string(&cpu), expected);
 }
+
+#[test]
+fn header_offset_overflow_returns_err() {
+    let words: [u32; 10] = [
+        0xd00dfeed_u32.to_be(), // magic
+        40_u32.to_be(),         // total_size
+        u32::MAX.to_be(),       // structs_offset
+        u32::MAX.to_be(),       // strings_offset
+        0,                      // memory_reserve_map_offset
+        17_u32.to_be(),         // version
+        16_u32.to_be(),         // last_compatible_version
+        0,                      // boot_cpuid
+        1_u32.to_be(),          // strings_size (u32::MAX + 1 overflows u32)
+        1_u32.to_be(),          // structs_size (u32::MAX + 1 overflows u32)
+    ];
+    let mut bytes = [0u8; 40];
+    for (i, w) in words.iter().enumerate() {
+        bytes[i * 4..(i + 1) * 4].copy_from_slice(&w.to_ne_bytes());
+    }
+
+    assert!(Fdt::new(&words).is_err());
+    assert!(Fdt::new_fallible(&words).is_err());
+    assert!(Fdt::new_unaligned(&bytes).is_err());
+    assert!(Fdt::new_unaligned_fallible(&bytes).is_err());
+}
