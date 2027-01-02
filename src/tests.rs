@@ -419,6 +419,19 @@ fn model_value() {
 }
 
 #[test]
+fn root_chassis_type_and_serial_number() {
+    let fdt = Fdt::new_unaligned(include_bytes!("../dtb/root-properties.dtb")).unwrap();
+    let root = fdt.root();
+    assert_eq!(root.chassis_type(), Some("embedded"));
+    assert_eq!(root.serial_number(), Some("ABC123"));
+
+    let fdt = Fdt::new(TEST.as_slice()).unwrap();
+    let root = fdt.root();
+    assert_eq!(root.chassis_type(), None);
+    assert_eq!(root.serial_number(), None);
+}
+
+#[test]
 fn memory_node() {
     let fdt = Fdt::new(TEST.as_slice()).unwrap();
     let root = fdt.root();
