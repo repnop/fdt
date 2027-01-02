@@ -203,7 +203,7 @@ pub struct Stdout<'a, P: ParserWithMode<'a>> {
 
 impl<'a, P: ParserWithMode<'a>> core::fmt::Debug for Stdout<'a, P> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        let mut debug_struct = f.debug_struct("Stdin");
+        let mut debug_struct = f.debug_struct("Stdout");
         let debug_struct = match self.node.fallible().name() {
             Ok(name) => debug_struct.field("node", &name),
             Err(e) => debug_struct.field("node", &Err::<(), _>(e)),
