@@ -272,6 +272,14 @@ fn cell_sizes() {
 }
 
 #[test]
+fn pci_device_number() {
+    // PCI Bus Binding 2.2.1.1 and the interrupt-map example in DTSpec 2.4.4.
+    for (raw, device) in [(0x800, 1), (0x1000, 2), (0x8800, 17), (0xf800, 31), (0x1_0000, 0)] {
+        assert_eq!(PciAddressHighBits::new(raw).device(), device, "phys.hi = {raw:#010x}");
+    }
+}
+
+#[test]
 fn interrupt_map() {
     let fdt = Fdt::new(TEST.as_slice()).unwrap();
     let root = fdt.root();
